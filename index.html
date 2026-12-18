@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sudoku</title>
+<meta name="description" content="Sudoku tranquilo, con letra grande y pistas explicadas.">
+<meta name="theme-color" content="#F4F2EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181A" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<!-- Íconos de trazo (24x24), los mismos del mockup y de la app de Android. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-erase" viewBox="0 0 24 24"><path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 48 48"><rect x="3" y="3" width="42" height="42" rx="5" stroke-width="3"/><path d="M17 3v42M31 3v42M3 17h42M3 31h42" stroke-width="3"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-EASY" viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4.5 3-7.5 8-7.5 0 5-3 7.5-8 7.5zM12 15c0-3.5-2.4-5.5-6.5-5.5 0 3.5 2.4 5.5 6.5 5.5z"/></symbol>
+    <symbol id="i-MEDIUM" viewBox="0 0 24 24"><path d="M2 10c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.5 5-1.5M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.5 5-1.5"/></symbol>
+    <symbol id="i-HARD" viewBox="0 0 24 24"><path d="M2 20 9 8l4 6 3-4 6 10z"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+  <!-- ---------------------------------------------------------- Inicio -->
+  <main id="home" class="screen" hidden>
+    <div class="home-col">
+      <h1 class="title"><svg class="ic" style="width:60px;height:60px" aria-hidden="true"><use href="#i-grid"/></svg>Sudoku</h1>
+      <button id="btn-continue" class="continue" type="button">
+        <span class="continue-main"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Continuar partida</span>
+        <span id="continue-sub" class="continue-sub"></span>
+      </button>
+      <p id="home-prompt" class="prompt"></p>
+      <div id="home-levels" class="level-cards"></div>
+      <button id="btn-logros" class="logros-btn" type="button">
+        <svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>Mis logros<span id="logros-count" class="logros-count"></span>
+      </button>
+      <p class="footnote">La partida se guarda sola. Podés cerrar la app cuando quieras.</p>
+      <button id="btn-install" class="install-btn" type="button" hidden>
+        <svg class="ic" aria-hidden="true"><use href="#i-install"/></svg>Poner el sudoku en la pantalla de inicio
+      </button>
+    </div>
+  </main>
+
+  <!-- ---------------------------------------------------------- Preparando -->
+  <main id="loading" class="screen" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="loading-text">Preparando el tablero…</p>
+  </main>
+
+  <!-- ---------------------------------------------------------- Juego -->
+  <main id="game" class="screen" hidden>
+    <header class="game-header">
+      <button id="btn-settings" class="icon-btn" type="button" aria-label="Ajustes"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
+      <div id="level-pill" class="level-pill"><svg class="ic" aria-hidden="true"><use id="level-pill-icon" href="#i-EASY"/></svg><span id="level-pill-text"></span></div>
+      <span class="spacer"></span>
+      <button id="btn-new" class="pill-btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Nueva partida</button>
+    </header>
+    <div class="game-body">
+      <div id="board" class="board" role="grid" aria-label="Tablero de sudoku"></div>
+      <div id="controls" class="controls">
+        <div class="actions">
+          <div class="action-row">
+            <button id="btn-undo" class="action" type="button"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg><span>Deshacer</span></button>
+            <button id="btn-erase" class="action" type="button"><svg class="ic" aria-hidden="true"><use href="#i-erase"/></svg><span>Borrar</span></button>
+          </div>
+          <div class="action-row">
+            <button id="btn-pencil" class="action" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg><span id="pencil-label">Lápiz: no</span></button>
+            <button id="btn-hint" class="action hint" type="button"><svg class="ic" aria-hidden="true"><use href="#i-hint"/></svg><span id="hint-label">Pista (3)</span></button>
+          </div>
+        </div>
+        <div id="keys" class="keys"></div>
+        <p id="message" class="message" aria-live="polite"></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ---------------------------------------------------------- Mis logros -->
+  <main id="logros" class="screen" hidden>
+    <header class="logros-header">
+      <button id="btn-logros-back" class="back-btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Volver</button>
+      <h1>Mis logros</h1>
+    </header>
+    <div class="logros-body">
+      <div class="total-card">
+        <svg class="ic" style="width:96px;height:96px" aria-hidden="true"><use href="#i-trophy"/></svg>
+        <div id="total-number" class="total-number">0</div>
+        <div id="total-label" class="total-label">sudokus resueltos</div>
+      </div>
+      <div id="logros-levels" class="logros-levels"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ---------------------------------------------------------- Diálogos -->
+<div id="dlg-new" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-new-title">
+    <h2 id="dlg-new-title">Nueva partida</h2>
+    <p class="muted">Elegí la dificultad. La partida actual se va a perder.</p>
+    <div class="dlg-levels" data-levels></div>
+    <button id="btn-restart" class="dlg-btn outline" type="button"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg>Empezar de nuevo este tablero</button>
+    <button data-close class="dlg-btn" type="button">Seguir con esta partida</button>
+  </div>
+</div>
+
+<div id="dlg-solved" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-solved-title">
+    <h2 id="dlg-solved-title" class="accent big">¡Muy bien!</h2>
+    <div class="logro-box">
+      <svg class="ic" style="width:40px;height:40px" aria-hidden="true"><use href="#i-trophy"/></svg>
+      <div><div id="solved-count" class="logro-main"></div><div id="solved-total" class="logro-sub"></div></div>
+    </div>
+    <p id="solved-text"></p>
+    <div class="dlg-levels" data-levels></div>
+    <button id="btn-solved-home" class="dlg-btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Volver al inicio</button>
+  </div>
+</div>
+
+<div id="dlg-settings" class="overlay" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="dlg-settings-title">
+    <h2 id="dlg-settings-title">Ajustes</h2>
+    <div id="settings-list"></div>
+    <button data-close class="dlg-btn primary" type="button">Listo</button>
+    <p id="version" class="version"></p>
+  </div>
+</div>
+</body>
+</html>
