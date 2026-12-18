@@ -1,7 +1,7 @@
 // Guarda la app en el dispositivo para que funcione sin internet.
 // Al publicar una versión nueva hay que cambiar VERSION (y js/version.js):
 // el navegador la baja sola en segundo plano y reemplaza la anterior.
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 const CACHE = `sudoku-${VERSION}`;
 const FILES = [
   './',
