@@ -1,7 +1,7 @@
 // Guarda la app en el dispositivo para que funcione sin internet.
 // Al publicar una versión nueva hay que cambiar VERSION (y js/version.js):
 // el navegador la baja sola en segundo plano y reemplaza la anterior.
-const VERSION = '0.3.1';
+const VERSION = '0.3.2';
 const CACHE = `sudoku-${VERSION}`;
 const FILES = [
   './',
@@ -35,15 +35,24 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Primero lo guardado (rápido y sin internet).
+// Páginas: primero internet (así siempre llega la última versión) y, sin
+// conexión, lo guardado. Resto de archivos: primero lo guardado (rápido).
+// Nunca devolver "nada": si el guardado se borró (el sistema puede liberar
+// espacio), se pide a internet. Devolver vacío mostraba "No se puede acceder
+// a este sitio" (ERR_FAILED).
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).catch(() =>
+        caches.match(req, { ignoreSearch: true })
+          .then((hit) => hit || caches.match('index.html'))
+          .then((hit) => hit || Response.error())),
+    );
+    return;
+  }
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      if (hit) return hit;
-      if (req.mode === 'navigate') return caches.match('index.html');
-      return fetch(req);
-    }),
+    caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)),
   );
 });
