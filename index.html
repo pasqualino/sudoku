@@ -32,6 +32,9 @@
     <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z"/></symbol>
     <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10.5a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.6 1.5A3.8 3.8 0 0 0 7 18z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M14.5 9.5a4.5 4.5 0 1 1-1.3-3.2M13.2 12.8 21 20.6M17.5 17l2-2M15.5 15l1.5-1.5"/></symbol>
     <symbol id="i-EASY" viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4.5 3-7.5 8-7.5 0 5-3 7.5-8 7.5zM12 15c0-3.5-2.4-5.5-6.5-5.5 0 3.5 2.4 5.5 6.5 5.5z"/></symbol>
     <symbol id="i-MEDIUM" viewBox="0 0 24 24"><path d="M2 10c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.5 5-1.5M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0 3.5-2.5 5-1.5"/></symbol>
     <symbol id="i-HARD" viewBox="0 0 24 24"><path d="M2 20 9 8l4 6 3-4 6 10z"/></symbol>
@@ -97,6 +100,7 @@
     <header class="logros-header">
       <button id="btn-logros-back" class="back-btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Volver</button>
       <h1>Mis logros</h1>
+      <button id="btn-logros-backup" class="backup-link" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg>Copia de seguridad</button>
     </header>
     <div class="logros-body">
       <div class="total-card">
@@ -137,8 +141,43 @@
   <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="dlg-settings-title">
     <h2 id="dlg-settings-title">Ajustes</h2>
     <div id="settings-list"></div>
+    <button id="btn-settings-backup" class="dlg-btn outline" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg>Copia de seguridad de Mis logros</button>
     <button data-close class="dlg-btn primary" type="button">Listo</button>
     <p id="version" class="version"></p>
+  </div>
+</div>
+
+<div id="dlg-backup" class="overlay" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="dlg-backup-title">
+    <h2 id="dlg-backup-title"><svg class="ic" style="width:34px;height:34px;vertical-align:-6px" aria-hidden="true"><use href="#i-cloud"/></svg> Copia de seguridad</h2>
+    <p class="muted">Mis logros se guardan solos en internet. Si alguna vez se borran, se recuperan con este código:</p>
+    <div id="backup-code" class="backup-code"></div>
+    <p id="backup-status" class="backup-status"></p>
+    <button id="btn-backup-share" class="dlg-btn outline" type="button"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Enviar link de rescate</button>
+    <button id="btn-backup-restore" class="dlg-btn outline" type="button"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>Recuperar con un código</button>
+    <button data-close class="dlg-btn primary" type="button">Listo</button>
+  </div>
+</div>
+
+<div id="dlg-restore" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-restore-title">
+    <h2 id="dlg-restore-title">Recuperar Mis logros</h2>
+    <p class="muted">Escribí el código de la copia de seguridad.</p>
+    <input id="restore-input" class="code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" aria-label="Código">
+    <p id="restore-msg" class="restore-msg" aria-live="polite"></p>
+    <button id="btn-restore-go" class="dlg-btn primary" type="button">Recuperar</button>
+    <button data-close class="dlg-btn" type="button">Cancelar</button>
+  </div>
+</div>
+
+<div id="dlg-restored" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-restored-title">
+    <h2 id="dlg-restored-title" class="accent big">¡Listo!</h2>
+    <div class="logro-box">
+      <svg class="ic" style="width:40px;height:40px" aria-hidden="true"><use href="#i-trophy"/></svg>
+      <div><div id="restored-main" class="logro-main"></div><div class="logro-sub">Se recuperaron tus logros.</div></div>
+    </div>
+    <button data-close class="dlg-btn primary" type="button">Seguir</button>
   </div>
 </div>
 </body>
