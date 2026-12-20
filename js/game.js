@@ -246,6 +246,23 @@ export class Game {
     this.save();
   }
 
+  /** Junta los logros de una copia de seguridad con los de acá (se queda con el mayor de cada nivel). */
+  restoreBackup({ logros = {}, ajustes } = {}) {
+    const merged = Object.fromEntries(LEVELS.map((l) => {
+      const r = Number.isInteger(logros[l]) && logros[l] >= 0 ? logros[l] : 0;
+      return [l, Math.max(this.state.logros[l], r)];
+    }));
+    this.storage.setItem(KEY_LOGROS, JSON.stringify(merged));
+    const patch = { logros: merged };
+    if (ajustes && typeof ajustes === 'object') {
+      const settings = { ...this.state.settings };
+      for (const k of Object.keys(DEFAULT_SETTINGS)) if (typeof ajustes[k] === 'boolean') settings[k] = ajustes[k];
+      this.storage.setItem(KEY_SETTINGS, JSON.stringify(settings));
+      patch.settings = settings;
+    }
+    this.update(patch);
+  }
+
   save() {
     const game = this.state.game;
     if (!game || isComplete(game)) this.storage.removeItem(KEY_GAME);

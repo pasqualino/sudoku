@@ -1,0 +1,21 @@
+// Configuración del Worker de la copia de seguridad.
+// Se publica solo desde GitHub Actions (.github/workflows/worker.yml) cuando
+// cambia algo en esta carpeta. Necesita los secretos CLOUDFLARE_API_TOKEN y
+// CLOUDFLARE_ACCOUNT_ID en el repositorio.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sudoku-respaldo",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGINS": "https://pasqualino.github.io"
+  },
+  // Wrangler crea el espacio KV la primera vez que publica.
+  "kv_namespaces": [{ "binding": "RESPALDO" }],
+  // Pedidos por minuto desde una misma conexión.
+  "ratelimits": [
+    { "name": "LIMITE_LEER", "namespace_id": "4801", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMITE_GUARDAR", "namespace_id": "4802", "simple": { "limit": 30, "period": 60 } }
+  ]
+}

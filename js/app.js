@@ -3,6 +3,7 @@ import { DIFFICULTIES, LEVELS } from './sudoku.js';
 import { Game, MemoryStorage, hasNote, isComplete, isConflict, isGiven, isNumberDone } from './game.js';
 import { Feedback, unlockAudio } from './feedback.js';
 import { VERSION } from './version.js';
+import { Backup, codeFromHash, formatCode, rescueLink } from './respaldo.js';
 
 const $ = (id) => document.getElementById(id);
 const icon = (name, cls = 'ic') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -20,8 +21,11 @@ function storage() {
   }
 }
 
-const game = new Game(storage());
+const store = storage();
+const game = new Game(store);
+const backup = new Backup(store);
 window.sudoku = game; // para los tests de pantalla
+window.sudokuBackup = backup;
 // Pedimos que el navegador no borre los datos guardados (progreso y logros).
 navigator.storage?.persist?.().catch(() => {});
 
@@ -474,12 +478,119 @@ function registerServiceWorker() {
 
 // ------------------------------------------------------------------ Arranque
 
+// ------------------------------------------------------------------ Copia de seguridad
+
+const backupData = () => ({ logros: game.state.logros, ajustes: game.state.settings });
+
+function renderBackup() {
+  if (!backup.enabled) return;
+  $('backup-code').textContent = formatCode(backup.code);
+  const { pending, last } = backup.state;
+  const st = $('backup-status');
+  st.classList.toggle('ok', !pending && !!last);
+  st.textContent = pending ? 'Se va a guardar cuando haya internet.'
+    : last ? `✓ Copia guardada ${whenText(last)}.` : '';
+}
+
+function whenText(t) {
+  const d = new Date(t);
+  const hm = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  return d.toDateString() === new Date().toDateString() ? `hoy a las ${hm}` : `el ${d.toLocaleDateString('es-AR')} a las ${hm}`;
+}
+
+async function syncBackup() {
+  if (!backup.enabled) return;
+  await backup.upload(game.state.logros, game.state.settings);
+  renderBackup();
+}
+
+async function restoreFrom(code) {
+  const r = await backup.download(code);
+  if (!r.ok) return r.reason;
+  game.restoreBackup(r.data);
+  backup.adopt(r.code);
+  await syncBackup();
+  const total = LEVELS.reduce((a, l) => a + game.state.logros[l], 0);
+  $('restored-main').textContent = `${total} ${plural(total, 'sudoku resuelto', 'sudokus resueltos')}`;
+  showDialog('dlg-restored');
+  return null;
+}
+
+const RESTORE_ERRORS = {
+  invalid: 'Ese código no está completo. Son 8 letras y números, por ejemplo KM7R-2XPD.',
+  notfound: 'No encontramos una copia con ese código. Revisalo y probá de nuevo.',
+  offline: 'No hay conexión a internet. Probá de nuevo en un rato.',
+};
+
+function wireBackup() {
+  if (!backup.enabled) return;
+  $('btn-settings-backup').hidden = false;
+  $('btn-logros-backup').hidden = false;
+  const open = () => { renderBackup(); showDialog('dlg-backup'); };
+  $('btn-settings-backup').addEventListener('click', open);
+  $('btn-logros-backup').addEventListener('click', open);
+
+  $('btn-backup-share').addEventListener('click', async () => {
+    const url = rescueLink(backup.code, location.href);
+    const text = `Link de rescate del Sudoku (código ${formatCode(backup.code)}). Si se borran Mis logros, abrilo en la tablet:`;
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Sudoku: link de rescate', text, url }); return; }
+    } catch (e) { if (e?.name === 'AbortError') return; }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      $('backup-status').textContent = 'Link copiado. Pegalo en un mensaje para guardarlo.';
+    } catch {
+      $('backup-status').textContent = url;
+    }
+  });
+
+  $('btn-backup-restore').addEventListener('click', () => {
+    $('restore-input').value = '';
+    $('restore-msg').textContent = '';
+    showDialog('dlg-restore');
+    $('restore-input').focus();
+  });
+  const go = async () => {
+    const btn = $('btn-restore-go');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    $('restore-msg').textContent = '';
+    const err = await restoreFrom($('restore-input').value);
+    btn.disabled = false;
+    if (err) $('restore-msg').textContent = RESTORE_ERRORS[err];
+  };
+  $('btn-restore-go').addEventListener('click', go);
+  $('restore-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+
+  // Después de cada sudoku resuelto (o cambio de ajustes) se guarda la copia.
+  let lastSent = JSON.stringify(backupData());
+  game.subscribe(() => {
+    const now = JSON.stringify(backupData());
+    if (now !== lastSent) { lastSent = now; syncBackup(); }
+  });
+  window.addEventListener('online', () => { if (backup.state.pending) syncBackup(); });
+  if (backup.state.pending) syncBackup();
+
+  // Link de rescate: …/sudoku/#r=CODIGO
+  const code = codeFromHash(location.hash);
+  if (code) {
+    history.replaceState(null, '', location.pathname + location.search);
+    restoreFrom(code).then((err) => {
+      if (!err) return;
+      $('restore-input').value = formatCode(code);
+      $('restore-msg').textContent = RESTORE_ERRORS[err];
+      showDialog('dlg-restore');
+    });
+  }
+}
+
 levelCards();
 buildBoard();
 buildKeys();
 buildSettings();
 wire();
 wireInstall();
+wireBackup();
 layout();
 game.subscribe(render);
 render(game.state);
