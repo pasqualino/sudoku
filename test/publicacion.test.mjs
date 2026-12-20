@@ -24,3 +24,8 @@ test('el manifiesto tiene íconos para instalar en Android', () => {
   assert.ok(m.icons.some((i) => i.sizes === '192x192'));
   for (const i of m.icons) assert.ok(existsSync(root + i.src), i.src);
 });
+
+test('si lo guardado se borró, el service worker pide a internet (no deja la página en blanco)', () => {
+  assert.match(sw, /fetch\(req\)\.catch/);
+  assert.match(sw, /hit \|\| fetch\(req\)/);
+});
