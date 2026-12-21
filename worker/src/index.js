@@ -1,10 +1,10 @@
 // Worker de Cloudflare que guarda la copia de seguridad de Mis logros.
-//   GET  /v1/CODIGO  → la copia guardada (404 si no hay)
+//   GET  /v1/CODIGO  → la copia guardada (204 si todavía no hay)
 //   PUT  /v1/CODIGO  → guarda la copia (JSON chico)
-// No hay cuentas: el código (8 letras/números al azar, ~40 bits) es la llave.
+// No hay cuentas: el código (12 letras/números al azar, ~59 bits) es la llave.
 // Límites: solo desde la página del sudoku, tamaño chico y pocos pedidos por minuto.
 
-const CODE = /^\/v1\/([23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8})$/;
+const CODE = /^\/v1\/([23456789ABCDEFGHJKMNPQRSTUVWXYZ]{12})$/;
 const MAX_BYTES = 2048;
 const LEVELS = ['EASY', 'MEDIUM', 'HARD'];
 
@@ -70,7 +70,7 @@ export default {
     if (request.method === 'GET') {
       if (await limited(env.LIMITE_LEER, ip)) return reply({ error: 'demasiados pedidos' }, 429, origin, { 'retry-after': '60' });
       const saved = await env.RESPALDO.get(code);
-      return saved ? reply(JSON.parse(saved), 200, origin) : reply({ error: 'sin copia' }, 404, origin);
+      return saved ? reply(JSON.parse(saved), 200, origin) : reply(null, 204, origin); // todavía no hay copia
     }
 
     if (request.method === 'PUT') {

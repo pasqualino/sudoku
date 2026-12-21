@@ -1,7 +1,11 @@
 # Worker de copia de seguridad
 
-Guarda Mis logros y los ajustes bajo un código de 8 letras/números que inventa
-cada tablet. Lo usa `js/respaldo.js`.
+Guarda Mis logros y los ajustes bajo un código de 12 letras/números. Lo usa
+`js/respaldo.js`, sin nada visible en la app: se activa abriendo una vez en la
+tablet el link de rescate `https://pasqualino.github.io/sudoku/#r=CODIGO`, y si
+se borran los datos se abre el mismo link.
+
+Para armar un código nuevo: `node -e "import('./js/respaldo.js').then(m=>console.log(m.newCode()))"`.
 
 ## Puesta en marcha (una sola vez)
 

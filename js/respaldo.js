@@ -1,34 +1,30 @@
-// Copia de seguridad de Mis logros (y los ajustes) en internet.
-// Cada tablet inventa un código propio la primera vez (por ejemplo KM7R-2XPD).
-// Después de cada sudoku resuelto se manda la copia al Worker de Cloudflare.
-// Si se borran los datos, se recupera escribiendo el código o abriendo el
-// "link de rescate" (…/sudoku/#r=KM7R2XPD).
+// Copia de seguridad de Mis logros (y los ajustes) en internet, invisible
+// para quien juega: no hay botones ni avisos.
+// Se activa abriendo una vez el "link de rescate" (…/sudoku/#r=CODIGO) en la
+// tablet. Desde ahí, después de cada sudoku resuelto se manda la copia al
+// Worker de Cloudflare. Si se borran los datos, se abre el mismo link y
+// vuelve todo (se queda con el mayor de cada nivel).
 
 // Dirección del Worker (carpeta worker/). Vacía = sin copia de seguridad.
 export const BACKUP_URL = '';
 
 const KEY = 'sudoku.respaldo';
-// Sin 0/O, 1/I/L para que no se confundan al leerlo o escribirlo.
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const CODE_LEN = 8;
+export const CODE_LEN = 12; // ~59 bits: imposible de adivinar
 
+/** Código nuevo para un link de rescate (se usa para armarlo, no en la tablet). */
 export function newCode(rand = (n) => crypto.getRandomValues(new Uint8Array(n))) {
   let code = '';
   while (code.length < CODE_LEN) {
-    for (const b of rand(16)) {
-      if (b < 248 && code.length < CODE_LEN) code += ALPHABET[b % 31]; // 248 = 8*31: sin sesgo
-    }
+    for (const b of rand(32)) if (b < 248 && code.length < CODE_LEN) code += ALPHABET[b % 31]; // 248 = 8*31: sin sesgo
   }
   return code;
 }
 
-/** Lo que escribió la persona → código limpio, o null si no es válido. */
 export function normalizeCode(text) {
   const c = String(text || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
   return c.length === CODE_LEN && [...c].every((ch) => ALPHABET.includes(ch)) ? c : null;
 }
-
-export const formatCode = (c) => `${c.slice(0, 4)}-${c.slice(4)}`;
 
 /** Código que viene en el link de rescate (#r=XXXX), o null. */
 export function codeFromHash(hash) {
@@ -36,65 +32,73 @@ export function codeFromHash(hash) {
   return m ? normalizeCode(m[1]) : null;
 }
 
-export function rescueLink(code, base) {
-  return `${base.split('#')[0]}#r=${code}`;
-}
-
 export class Backup {
-  constructor(storage, { url = BACKUP_URL, fetchFn = (...a) => fetch(...a), now = () => Date.now() } = {}) {
+  /** game: algo con state.logros, state.settings y restoreBackup(data). */
+  constructor(storage, game, { url = BACKUP_URL, fetchFn = (...a) => fetch(...a), now = () => Date.now() } = {}) {
     this.storage = storage;
+    this.game = game;
     this.url = url.replace(/\/$/, '');
     this.fetch = fetchFn;
     this.now = now;
+    this.running = null;
     let saved = null;
     try { saved = JSON.parse(storage.getItem(KEY)); } catch { /* nada */ }
-    this.state = saved && normalizeCode(saved.code) ? saved : { code: newCode(), pending: true, last: 0 };
-    this.persist();
+    this.state = saved && normalizeCode(saved.code) ? saved : null;
   }
 
-  get enabled() { return !!this.url; }
-  get code() { return this.state.code; }
+  get active() { return !!this.url && !!this.state; }
+  get code() { return this.state?.code ?? null; }
 
   persist() { this.storage.setItem(KEY, JSON.stringify(this.state)); }
 
-  /** Manda la copia. Si no hay internet queda pendiente y se reintenta después. */
-  async upload(logros, ajustes) {
-    if (!this.enabled) return false;
+  /** Se abrió el link de rescate: esta tablet usa ese código y trae lo que haya guardado. */
+  link(code) {
+    const c = normalizeCode(code);
+    if (!c || !this.url) return Promise.resolve(false);
+    this.state = { last: 0, ...(c === this.code ? this.state : {}), code: c, needsMerge: true, pending: true };
+    this.persist();
+    return this.sync();
+  }
+
+  /** Hay algo nuevo para guardar: lo manda. */
+  changed() {
+    if (!this.active) return Promise.resolve(false);
+    this.state = { ...this.state, pending: true };
+    this.persist();
+    return this.sync();
+  }
+
+  /** Primero trae y junta lo guardado (si hace falta), después manda la copia. Sin internet queda pendiente. */
+  sync() {
+    if (!this.active) return Promise.resolve(false);
+    if (this.running) return this.running.then(() => (this.state.pending ? this.sync() : true));
+    this.running = this.#sync().finally(() => { this.running = null; });
+    return this.running;
+  }
+
+  async #sync() {
+    const endpoint = `${this.url}/v1/${this.code}`;
     try {
-      const res = await this.fetch(`${this.url}/v1/${this.code}`, {
+      if (this.state.needsMerge) {
+        const res = await this.fetch(endpoint);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (res.status === 200) this.game.restoreBackup(await res.json()); // 204: todavía no hay copia
+        this.state = { ...this.state, needsMerge: false, pending: true };
+        this.persist();
+      }
+      if (!this.state.pending) return true;
+      const { logros, settings } = this.game.state;
+      const res = await this.fetch(endpoint, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ v: 1, logros, ajustes }),
+        body: JSON.stringify({ v: 1, logros, ajustes: settings }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       this.state = { ...this.state, pending: false, last: this.now() };
       this.persist();
       return true;
     } catch {
-      this.state = { ...this.state, pending: true };
-      this.persist();
-      return false;
+      return false; // queda pendiente; se reintenta al volver internet o al abrir la app
     }
-  }
-
-  /** Trae la copia de un código. Devuelve { ok, data } o { ok:false, reason: 'notfound'|'offline'|'invalid' }. */
-  async download(code) {
-    const c = normalizeCode(code);
-    if (!c) return { ok: false, reason: 'invalid' };
-    if (!this.enabled) return { ok: false, reason: 'offline' };
-    try {
-      const res = await this.fetch(`${this.url}/v1/${c}`);
-      if (res.status === 404) return { ok: false, reason: 'notfound' };
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return { ok: true, code: c, data: await res.json() };
-    } catch {
-      return { ok: false, reason: 'offline' };
-    }
-  }
-
-  /** A partir de ahora esta tablet usa ese código (el que se recuperó). */
-  adopt(code) {
-    this.state = { code: normalizeCode(code), pending: true, last: 0 };
-    this.persist();
   }
 }
